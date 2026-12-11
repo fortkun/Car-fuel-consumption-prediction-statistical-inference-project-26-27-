@@ -1,2 +1,11 @@
 #include the data cleaning file to use the cleaned data for visualization
 source("DataCleaning.R")
+df = read.csv("auto_mpg(cleaned).csv")
+par(mfrow=c(2,3))
+hist(df$mpg, xlab = "gallons", main = "fuel consumption", col = "blue")
+plot(df$weight, df$mpg, col = "blue", xlab="weight of car", ylab="fuel consumption", main="MPG based on weight")
+plot(df$displacement, df$mpg, col = "blue", xlab="displacement", ylab="fuel consumption", main="MPG based on displacement")
+plot(df$horsepower, df$displacement, col = "blue", xlab="horsepower", ylab="displacement", main="displacement based on horsepower")
+origin_count <- table(df$origin)
+barplot(origin_count, col = "blue", main = "Cars by Origin", xlab = "Origin",ylab = "Number of Cars")
+boxplot(mpg ~ cylinders, data = df, col = "lightblue", main = "fuel consumption by cylinders", xlab = "cylinders", ylab = "MPG")

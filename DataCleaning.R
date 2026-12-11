@@ -1,4 +1,3 @@
-source("Visualization.R")
 
 mpgdat <- read.csv("auto_mpg.csv", na.strings = "?")
 

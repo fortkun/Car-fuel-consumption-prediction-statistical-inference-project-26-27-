@@ -1,6 +1,5 @@
-
 # Load cleaned data
-data <- read.csv("my_cleaned_data.csv")
+data <- read.csv("auto_mpg(cleaned).csv")
 data$car_name <- NULL
 
 # Split data
