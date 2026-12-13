@@ -2,7 +2,7 @@
 library(randomForest)
 library(xgboost)
 library(e1071)
-
+library(emeans)
 #base cleaned data frame
 cleaneddf <- read.csv("auto_mpg(cleaned).csv")
 print(head(cleaneddf),5)
@@ -19,9 +19,9 @@ for (i in 2:7) {
 }
 
 #draw a heatmap of the correlation matrix
-cor_matrix <- cor(cleaneddf[1:7])
+cormatrix <- cor(cleaneddf[1:7])
 heatmap(
-  cor_matrix,
+  cormatrix,
   Rowv = NA, Colv = NA,  # keep variables in their original order
   scale = "none",
   col = colorRampPalette(c("blue", "white", "red"))(100),
@@ -33,13 +33,13 @@ heatmap(
 set.seed(42)
 
 train_idx <- sample(seq_len(nrow(cleaneddf)), size = floor(0.8 * nrow(cleaneddf)))
-TrainDatadf <- cleaneddf[train_idx, , drop = FALSE]
+trainDatadf <- cleaneddf[train_idx, , drop = FALSE]
 testDatadf  <- cleaneddf[-train_idx, , drop = FALSE]
-print(str(TrainDatadf))
+print(str(trainDatadf))
 print(str(testDatadf))
 
 #1)random forest
-RandomForest <- randomForest(mpg ~ ., data = TrainDatadf, ntree = 100)
+RandomForest <- randomForest(mpg ~ ., data = trainDatadf, ntree = 100)
 predictionsRF <- predict(RandomForest, newdata = testDatadf)
 print("==== Random Forest test metrics ====")
 RFMetricsTest <- data.frame(
@@ -52,11 +52,11 @@ print(paste("MAE: ", round(mean(abs(predictionsRF - testDatadf$mpg)), 4)))
 print(paste("R-squared: ", round((1 - sum((predictionsRF - testDatadf$mpg)^2) / sum((testDatadf$mpg - mean(testDatadf$mpg))^2)),4)))
 
 #2) XGBoost
-trainMatrix <- model.matrix(mpg ~ ., data = TrainDatadf)[, -1, drop = FALSE]
+trainMatrix <- model.matrix(mpg ~ ., data = trainDatadf)[, -1, drop = FALSE]
 testMatrix <- model.matrix(mpg ~ ., data = testDatadf)[, -1, drop = FALSE]
 XGBoost <- xgboost(
   data = trainMatrix,
-  label = TrainDatadf$mpg,
+  label = trainDatadf$mpg,
   objective = "reg:squarederror",
   #based on tune 4
   max_depth = 6,
@@ -68,8 +68,8 @@ XGBoost <- xgboost(
 # train_predictions <- predict(XGBoost, newdata = trainMatrix)
 # XGBMetrics <- data.frame(
 #   predicted_mpg = round(train_predictions, 2),
-#   actual_mpg    = TrainDatadf$mpg,
-#   residual      = round(train_predictions - TrainDatadf$mpg, 2)
+#   actual_mpg    = trainDatadf$mpg,
+#   residual      = round(train_predictions - trainDatadf$mpg, 2)
 # )
 #tuning(1):max_depth = 4,eta = 0.1,nround = 500
 #tuning(1):RMSE:0.122253765507119,MAE:0.090145773476305,R-squared:0.999745734017955
@@ -79,9 +79,9 @@ XGBoost <- xgboost(
 #tuning(3):RMSE: 0.666109579013549,MAE:0.490374491999324,R-squared:0.99245159611835
 #tuning(4):max_depth = 6,eta = 0.05,nround = 300
 #tuning(4):RMSE:0.159351539151111,MAE:0.112912647259502,R-squared:0.999568007411057
-# print(paste("RMSE:", sqrt(mean((train_predictions - TrainDatadf$mpg)^2))))
-# print(paste("MAE:", mean(abs(train_predictions - TrainDatadf$mpg))))
-# print(paste("R-squared:", 1 - sum((train_predictions - TrainDatadf$mpg)^2) / sum((TrainDatadf$mpg - mean(TrainDatadf$mpg))^2)))
+# print(paste("RMSE:", sqrt(mean((train_predictions - trainDatadf$mpg)^2))))
+# print(paste("MAE:", mean(abs(train_predictions - trainDatadf$mpg))))
+# print(paste("R-squared:", 1 - sum((train_predictions - trainDatadf$mpg)^2) / sum((trainDatadf$mpg - mean(trainDatadf$mpg))^2)))
 
 print("==== XGBoost test metrics ====")
 predictionsXGB <- predict(XGBoost, newdata = testMatrix )
@@ -96,16 +96,16 @@ print(paste("MAE: ", round(mean(abs(predictionsXGB - testDatadf$mpg)), 4)))
 print(paste("R-squared: ", round((1 - sum((predictionsXGB - testDatadf$mpg)^2) / sum((testDatadf$mpg - mean(testDatadf$mpg))^2)),4)))
 
 #3) SVM
-SVMTrainDatadf <- TrainDatadf
+SVMtrainDatadf <- trainDatadf
 SVMTestDatadf <- testDatadf
 q1 <- quantile(cleaneddf$mpg, 1/4, type = 2, names = FALSE) #17
 q3 <- quantile(cleaneddf$mpg, 3/4, type = 2, names = FALSE) #29
 # print(paste("Q1: ",q1," Q3: ",q3))
 # print(head(cleaneddf),5) 
-SVMTrainDatadf$MPGConsumptionTag<-as.factor(ifelse(TrainDatadf$mpg < q1,"low",ifelse(TrainDatadf$mpg > q3,"high","medium")))
+SVMtrainDatadf$MPGConsumptionTag<-as.factor(ifelse(trainDatadf$mpg < q1,"low",ifelse(trainDatadf$mpg > q3,"high","medium")))
 SVMTestDatadf$MPGConsumptionTag<-as.factor(ifelse(testDatadf$mpg < q1,"low",ifelse(testDatadf$mpg > q3,"high","medium")))
 
-SVM <- svm(MPGConsumptionTag ~ ., data = SVMTrainDatadf[-1])
+SVM <- svm(MPGConsumptionTag ~ ., data = SVMtrainDatadf[-1])
 SVMPredictions <- predict(SVM, newdata = SVMTestDatadf[-1])
 print("==== SVM confusion matrix ====")
 confusionMatrix <- table(Predicted = SVMPredictions, Actual = SVMTestDatadf$MPGConsumptionTag)
@@ -121,3 +121,44 @@ metrics <- data.frame(
 print(metrics)
 accuracy <- sum(diag(confusionMatrix)) / sum(confusionMatrix)
 print(paste("Accuracy:", round(accuracy, 4)))
+
+#4)E-means clustering(FAISS 2026)
+print("==== E-means clustering metrics ====")
+x_train_num <- model.matrix(~cylinders+displacement+horsepower+
+weight+acceleration+model_year+origin-1,data=trainDatadf)
+
+x_test_num  <- model.matrix(~cylinders+displacement+horsepower+
+weight+acceleration+model_year+origin-1,data = testDatadf)
+
+x_train_scaled <- scale(x_train_num)
+
+x_test_scaled  <- scale(x_test_num,
+                        center = attr(x_train_scaled, "scaled:center"),
+                        scale  = attr(x_train_scaled, "scaled:scale"))
+
+k <- 3
+
+
+em_fit <- emeans(x_train_scaled, centers = k, epochs = 10, nstart = 10)
+
+km_fit <- kmeans(x_train_scaled, centers = k, nstart = 10)
+
+# Compare total within-cluster sum of squares (lower = tighter clusters)
+wss_comparison <- data.frame(
+  Model        = c("emeans", "kmeans"),
+  tot.withinss = c(em_fit$tot.withinss, km_fit$tot.withinss),
+  betweenss    = c(em_fit$betweenss,    km_fit$betweenss),
+  row.names    = NULL
+)
+print(wss_comparison, row.names = FALSE)
+
+# Compare cluster sizes side-by-side
+size_comparison <- data.frame(
+  Cluster = seq_len(k),
+  emeans  = as.integer(em_fit$size),
+  kmeans  = as.integer(km_fit$size)
+)
+print(size_comparison, row.names = FALSE)
+
+# Optional: cross-tabulate cluster assignments between both methods
+print(table(emeans_cluster = em_fit$cluster, kmeans_cluster = km_fit$cluster))
