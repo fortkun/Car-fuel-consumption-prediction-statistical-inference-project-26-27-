@@ -138,7 +138,6 @@ x_test_scaled  <- scale(x_test_num,
 
 k <- 3
 
-
 em_fit <- emeans(x_train_scaled, centers = k, epochs = 10, nstart = 10)
 
 km_fit <- kmeans(x_train_scaled, centers = k, nstart = 10)
