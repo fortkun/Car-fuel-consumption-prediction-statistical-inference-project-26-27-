@@ -7,6 +7,7 @@ library(emeans)
 cleaneddf <- read.csv("auto_mpg(cleaned).csv")
 print(head(cleaneddf),5)
 
+<<<<<<< HEAD
 #remove non numeric columns
 cleaneddf$car_name<-NULL 
 cleaneddf$origin<-as.factor(cleaneddf$origin)
@@ -29,6 +30,8 @@ heatmap(
   main = "Correlation Heatmap"
 )
 
+=======
+>>>>>>> fbd05722b6bd3840952aa7dba3c886eb3638ec06
 #making a train & test datasets 
 set.seed(42)
 
