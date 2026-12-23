@@ -7,28 +7,6 @@ library(emeans)
 cleaneddf <- read.csv("auto_mpg(cleaned).csv")
 print(head(cleaneddf),5)
 
-#remove non numeric columns
-cleaneddf$car_name<-NULL 
-cleaneddf$origin<-as.factor(cleaneddf$origin)
-str(cleaneddf)
-
-#print correlation between mpg and other fields
-for (i in 2:7) {
-  correlationvector <- cor(cleaneddf$mpg, cleaneddf[, i])
-  print(paste("Correlation MPG and", names(cleaneddf)[i], ":", correlationvector))
-}
-
-#draw a heatmap of the correlation matrix
-cormatrix <- cor(cleaneddf[1:7])
-heatmap(
-  cormatrix,
-  Rowv = NA, Colv = NA,  # keep variables in their original order
-  scale = "none",
-  col = colorRampPalette(c("blue", "white", "red"))(100),
-  margins = c(8, 8),
-  main = "Correlation Heatmap"
-)
-
 #making a train & test datasets 
 set.seed(42)
 
