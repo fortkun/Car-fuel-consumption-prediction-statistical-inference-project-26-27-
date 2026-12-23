@@ -23,7 +23,7 @@ cormatrix <- cor(cleaneddf[1:7])
 heatmap(
   cormatrix,
   Rowv = NA, Colv = NA,  # keep variables in their original order
-  scale = "none",
+  scale = "none",         #negative              #positive
   col = colorRampPalette(c("blue", "white", "red"))(100),
   margins = c(8, 8),
   main = "Correlation Heatmap"
@@ -59,9 +59,9 @@ XGBoost <- xgboost(
   label = trainDatadf$mpg,
   objective = "reg:squarederror",
   #based on tune 4
-  max_depth = 6,
-  eta = 0.05,
-  nround = 300,
+  max_depth = 6,#depth of a single tree
+  eta = 0.05,#learning rate
+  nround = 300,#number of training rounds
 )
 
 # print("=== XGBoost training metrics ===")
@@ -98,10 +98,12 @@ print(paste("R-squared: ", round((1 - sum((predictionsXGB - testDatadf$mpg)^2) /
 #3) SVM
 SVMtrainDatadf <- trainDatadf
 SVMTestDatadf <- testDatadf
+#mpg 3 classes lw anta 22al mn Q1=25% low , Q3=75% high lw mbnhom mid 
 q1 <- quantile(cleaneddf$mpg, 1/4, type = 2, names = FALSE) #17
 q3 <- quantile(cleaneddf$mpg, 3/4, type = 2, names = FALSE) #29
 # print(paste("Q1: ",q1," Q3: ",q3))
 # print(head(cleaneddf),5) 
+#high= alot of miles per gallon, low=bad consumption 
 SVMtrainDatadf$MPGConsumptionTag<-as.factor(ifelse(trainDatadf$mpg < q1,"low",ifelse(trainDatadf$mpg > q3,"high","medium")))
 SVMTestDatadf$MPGConsumptionTag<-as.factor(ifelse(testDatadf$mpg < q1,"low",ifelse(testDatadf$mpg > q3,"high","medium")))
 

@@ -1,8 +1,8 @@
 # Load cleaned data
-data <- read.csv("my_cleaned_data.csv")
+data <- read.csv("auto_mpg(cleaned).csv")
 data$car_name <- NULL
 
-set.seed(123)
+set.seed(42)
 id <- sample(seq_len(nrow(data)), 0.8 * nrow(data))
 train <- data[id, ]
 test <- data[-id, ]
